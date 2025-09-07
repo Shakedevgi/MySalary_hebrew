@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>השכר שלי — יומן משמרות</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="wrap">
+    <h2>השכר שלי — גרסת בסיס עם יומן</h2>
+    <div class="grid">
+      <!-- Form card -->
+      <section class="card form-card">
+        <h3>הוספת משמרת</h3>
+        <form id="shiftForm">
+          <div class="field">
+            <label for="date">תאריך</label>
+            <input type="date" id="date" />
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="hours">מס' שעות</label>
+              <input type="number" id="hours" placeholder="לדוגמה: 8" step="0.01" />
+            </div>
+
+            <div class="field">
+              <label for="baseWage">שכר לשעה</label>
+              <input type="number" id="baseWage" placeholder="לדוגמה: 34.32" step="0.01" />
+            </div>
+
+            <div class="field">
+              <label for="shiftType">סוג משמרת</label>
+              <select id="shiftType">
+                <option value="יום">יום</option>
+                <option value="לילה">לילה</option>
+                <option value="שבת">שבת</option>
+                <option value="אחר">אחר</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid two">
+            <div class="field">
+              <label for="shiftPercent">אחוזי משמרת (%)</label>
+              <input type="number" id="shiftPercent" placeholder="100 = רגיל, 150 = לילה..." step="1" />
+              <div class="help">The calculation uses the value you type here.</div>
+            </div>
+
+            <div class="field">
+              <label for="note">הערה (אופציונלי)</label>
+              <input type="text" id="note" placeholder="לדוגמה: תוספת כלכלה..." />
+            </div>
+          </div>
+
+          <button id="addBtn" type="button">הוסף משמרת ושמור</button>
+          <div id="instantResult" class="help"></div>
+        </form>
+      </section>
+
+      <!-- Allowances card -->
+<section class="card" id="allowancesCard">
+    <h3>תוספות (Allowances)</h3>
+  
+    <form id="allowForm" class="form-grid two" style="margin-top:8px;">
+      <div class="field">
+        <label for="allowName">שם התוספת</label>
+        <input type="text" id="allowName" placeholder="לדוגמה: נסיעות / כלכלה / בונוס" />
+      </div>
+  
+      <div class="field">
+        <label for="allowAmount">סכום (₪)</label>
+        <input type="number" id="allowAmount" step="0.01" placeholder="לדוגמה: 118.5" />
+      </div>
+  
+      <div class="field">
+        <label for="allowUnit">סוג חישוב</label>
+        <select id="allowUnit">
+          <option value="hour">פר שעה</option>
+          <option value="shift">פר משמרת</option>
+          <option value="day">פר יום</option>
+          <option value="month">פר חודש</option>
+        </select>
+      </div>
+  
+      <div class="field">
+        <label>&nbsp;</label>
+        <button id="allowAddBtn" type="button">הוסף תוספת</button>
+      </div>
+    </form>
+  
+    <div style="overflow:auto; margin-top:8px;">
+      <table id="allowTable">
+        <thead>
+          <tr>
+            <th>שם</th>
+            <th>סוג</th>
+            <th>סכום (₪)</th>
+            <th>פעולות</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+  
+
+<!-- Monthly Reports card -->
+<section class="card" id="reportsCard">
+    <h3>Monthly Reports</h3>
+  
+    <div class="toolbar" style="margin-top:8px;">
+      <div class="group">
+        <span class="muted">Month in view: <span id="reportMonthLabel" class="pill"></span></span>
+      </div>
+      <div class="group">
+        <button id="exportCsvBtn">Export CSV</button>
+      </div>
+    </div>
+  
+    <div class="reports-grid">
+      <!-- Summary table -->
+      <div class="report-block">
+        <h4>Gross Summary</h4>
+        <table class="report-table">
+          <tbody>
+            <tr><td>Total hours</td>          <td id="repTotalHours">0.00</td></tr>
+            <tr><td>Base pay (incl. OT)</td> <td id="repBasePay">0.00 ₪</td></tr>
+            <tr><td>Allowances total</td>    <td id="repAllowTotal">0.00 ₪</td></tr>
+            <tr><td>Per-day allowances</td>  <td id="repAllowPerDay">0.00 ₪</td></tr>
+            <tr><td>Per-month allowances</td><td id="repAllowPerMonth">0.00 ₪</td></tr>
+            <tr><td><strong>Gross (before deductions)</strong></td>
+                <td id="repGross" style="font-weight:800">0.00 ₪</td></tr>
+          </tbody>
+        </table>
+      </div>
+  
+      <!-- Hours buckets -->
+      <div class="report-block">
+        <h4>Hours Buckets</h4>
+        <table class="report-table">
+          <tbody>
+            <tr><td>Regular</td> <td id="repHRegular">0.00</td></tr>
+            <tr><td>OT1</td>     <td id="repHOT1">0.00</td></tr>
+            <tr><td>OT2</td>     <td id="repHOT2">0.00</td></tr>
+            <tr><td>Night</td>   <td id="repHNight">0.00</td></tr>
+            <tr><td>Saturday</td><td id="repHSat">0.00</td></tr>
+            <tr><td>Custom</td>  <td id="repHCustom">0.00</td></tr>
+          </tbody>
+        </table>
+      </div>
+  
+      <!-- Chart -->
+      <div class="report-block">
+        <h4>Visualization</h4>
+        <canvas id="hoursChart" height="220"></canvas>
+      </div>
+    </div>
+  </section>
+  
+  <!-- Chart.js (place near the end of body, before app.js or anywhere in head) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+
+
+
+<!-- Settings card -->
+<section class="card" id="settingsCard">
+    <h3>הגדרות</h3>
+  
+    <!-- Pay mode & base rates -->
+    <form id="settingsForm" class="form-grid two" style="margin-top:8px;">
+      <div class="field">
+        <label for="payMode">סוג שכר בסיסי</label>
+        <select id="payMode">
+          <option value="hourly">שעתי</option>
+          <option value="daily">יומי</option>
+          <option value="monthly">חודשי</option>
+        </select>
+      </div>
+      
+      <div class="form-grid two">
+        <div class="field">
+          <label class="inline">
+            <input type="checkbox" id="defaultHoursEnabled" />
+            Use default shift hours
+          </label>
+          <div class="help">If enabled, the Add Shift form will be pre-filled.</div>
+        </div>
+      
+        <div class="field">
+          <label for="defaultHours">Default shift hours</label>
+          <input type="number" id="defaultHours" step="0.25" placeholder="e.g., 12" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="baseHourly">שכר לשעה (₪)</label>
+        <input type="number" id="baseHourly" step="0.01" placeholder="לדוגמה: 34.32" />
+      </div>
+  
+      <div class="field">
+        <label for="baseDaily">שכר ליום (₪)</label>
+        <input type="number" id="baseDaily" step="0.01" placeholder="אופציונלי לשימוש עתידי" />
+      </div>
+  
+      <div class="field">
+        <label for="baseMonthly">שכר לחודש (₪)</label>
+        <input type="number" id="baseMonthly" step="0.01" placeholder="אופציונלי לשימוש עתידי" />
+      </div>
+  
+      <!-- Fixed shift percentages -->
+      <div class="field">
+        <label for="nightPercent">אחוז לילה (%)</label>
+        <input type="number" id="nightPercent" step="1" placeholder="למשל 150" />
+      </div>
+  
+      <div class="field">
+        <label for="satPercent">אחוז שבת/חג (%)</label>
+        <input type="number" id="satPercent" step="1" placeholder="למשל 250" />
+      </div>
+  
+      <!-- Overtime config -->
+      <div class="field">
+        <label class="inline">
+          <input type="checkbox" id="otEnabled" />
+          הפעל שעות נוספות
+        </label>
+        <div class="help">Applies only to regular day shifts (יום) with 100% multiplier.</div>
+      </div>
+  
+      <div class="form-grid two">
+        <div class="field">
+          <label for="otTier1Start">OT1 מתחיל בשעה #</label>
+          <input type="number" id="otTier1Start" step="0.25" placeholder="למשל 8" />
+        </div>
+        <div class="field">
+          <label for="otTier1Pct">OT1 אחוז (%)</label>
+          <input type="number" id="otTier1Pct" step="1" placeholder="למשל 125" />
+        </div>
+      </div>
+  
+      <div class="form-grid two">
+        <div class="field">
+          <label for="otTier2Start">OT2 מתחיל בשעה #</label>
+          <input type="number" id="otTier2Start" step="0.25" placeholder="למשל 10" />
+        </div>
+        <div class="field">
+          <label for="otTier2Pct">OT2 אחוז (%)</label>
+          <input type="number" id="otTier2Pct" step="1" placeholder="למשל 150" />
+        </div>
+      </div>
+  
+      <div class="field">
+        <button id="saveSettingsBtn" type="button">שמור הגדרות</button>
+      </div>
+    </form>
+  </section>
+  
+
+
+      <!-- Calendar card -->
+      <section class="card">
+        <div class="toolbar">
+          <div class="group">
+            <button id="prevMonthBtn">⬅ חודש קודם</button>
+            <span class="month-title" id="monthLabel"></span>
+            <button id="nextMonthBtn">חודש הבא ➡</button>
+          </div>
+          <div class="group">
+            <span class="muted">תאריך היום: <span id="todayTag" class="pill"></span></span>
+          </div>
+        </div>
+
+        <div class="inline" style="margin-bottom:8px;">
+          <button class="danger" id="clearMonthBtn">נקה חודש מוצג</button>
+          <button class="danger" id="clearAllBtn">נקה הכל</button>
+        </div>
+
+        <div style="overflow:auto;">
+          <table id="shiftsTable">
+            <thead>
+              <tr>
+                <th>תאריך</th>
+                <th>סוג</th>
+                <th>שעות</th>
+                <th>₪/שעה</th>
+                <th>%</th>
+                <th>שכר משמרת (₪)</th>
+                <th>הערה</th>
+                <th>פעולות</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+            <tfoot>
+              <tr>
+                <td colspan="2">סה״כ לחודש</td>
+                <td id="totalHours">0</td>
+                <td></td>
+                <td></td>
+                <td id="totalPay">0.00 ₪</td>
+                <td colspan="2"></td>
+              </tr>
+            </tfoot>
+          </table>
+          <div id="monthBreakdown" class="help" style="margin-top:8px;"></div>
+
+        </div>
+      </section>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
